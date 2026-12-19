@@ -583,7 +583,7 @@ function LineItemFormRow({
       >
         <FocusTrap>
           <TextInput
-            label='Barcode data'
+            label='条码内容'
             data-autofocus
             value={barcodeInput}
             onChange={(e) => setBarcodeInput(e.target.value)}

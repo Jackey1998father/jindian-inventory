@@ -396,7 +396,7 @@ function ProviderSection({
       </Grid.Col>
       <Grid.Col span={6}>
         <Stack>
-          <Text>Add SSO Account</Text>
+          <Text>关联单点登录账号</Text>
           {availableProviders === undefined ? (
             <Text>
               <Trans>Loading</Trans>
@@ -415,4 +415,4 @@ function ProviderSection({
 }
 
 export const parseDate = (date: number) =>
-  date == null ? 'Never' : new Date(date * 1000).toLocaleString();
+  date == null ? '从未使用' : new Date(date * 1000).toLocaleString('zh-CN');

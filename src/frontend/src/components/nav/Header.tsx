@@ -1,39 +1,32 @@
+import { t } from '@lingui/core/macro';
 import {
   ActionIcon,
   Alert,
-  Container,
+  Box,
   Group,
   Indicator,
-  Paper,
-  Tabs,
   Text,
   Tooltip,
   UnstyledButton
 } from '@mantine/core';
 import { useDisclosure, useDocumentVisibility } from '@mantine/hooks';
-import { IconBell, IconSearch, IconUserBolt } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import {
-  matchPath,
-  useLocation,
-  useMatch,
-  useNavigate
-} from 'react-router-dom';
+  IconBell,
+  IconChevronRight,
+  IconMenu2,
+  IconSearch,
+  IconUserBolt
+} from '@tabler/icons-react';
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { apiUrl } from '@lib/functions/Api';
 import { useInvenTreeHotkeys } from '@lib/functions/Events';
-import { getBaseUrl } from '@lib/functions/Navigation';
-import { navigateToLink } from '@lib/functions/Navigation';
-import { t } from '@lingui/core/macro';
 import { useShallow } from 'zustand/react/shallow';
 import { api } from '../../App';
-import type { NavigationUIFeature } from '../../components/plugins/PluginUIFeatureTypes';
 import { getNavTabs } from '../../defaults/links';
-import { generateUrl } from '../../functions/urls';
-import { usePluginUIFeature } from '../../hooks/UsePluginUIFeature';
-import * as classes from '../../main.css';
 import { useLocalState } from '../../states/LocalState';
 import { useServerApiState } from '../../states/ServerApiState';
 import {
@@ -50,310 +43,165 @@ import { NavigationDrawer } from './NavigationDrawer';
 import { NotificationDrawer } from './NotificationDrawer';
 import { SearchDrawer } from './SearchDrawer';
 
+const utilityLabels: Record<string, string> = {
+  company: '往来单位',
+  core: '组织管理',
+  notifications: '消息通知',
+  plugin: '扩展功能',
+  scan: '扫码识别',
+  settings: '设置'
+};
+
 export function Header() {
-  const [setNavigationOpen, navigationOpen] = useLocalState(
-    useShallow((state) => [state.setNavigationOpen, state.navigationOpen])
+  const [navigationOpen, setNavigationOpen] = useLocalState(
+    useShallow((state) => [state.navigationOpen, state.setNavigationOpen])
   );
-  const [server] = useServerApiState(useShallow((state) => [state.server]));
-  const [navDrawerOpened, { open: openNavDrawer, close: closeNavDrawer }] =
-    useDisclosure(navigationOpen);
-  const [
-    searchDrawerOpened,
-    { open: openSearchDrawer, close: closeSearchDrawer }
-  ] = useDisclosure(false);
-
-  useInvenTreeHotkeys([
-    [
-      '/',
-      t`Open search`,
-      () => {
-        openSearchDrawer();
-      }
-    ],
-    [
-      'mod+/',
-      t`Open search`,
-      () => {
-        openSearchDrawer();
-      }
-    ]
-  ]);
-
-  const [
-    notificationDrawerOpened,
-    { open: openNotificationDrawer, close: closeNotificationDrawer }
-  ] = useDisclosure(false);
-
-  const { isLoggedIn, user } = useUserState();
-  const [notificationCount, setNotificationCount] = useState<number>(0);
+  const [searchOpened, search] = useDisclosure(false);
+  const [notificationsOpened, notifications] = useDisclosure(false);
+  const [showElevated, setShowElevated] = useState(true);
+  const announcement = useServerApiState(
+    (state) => state.server.customize?.navbar_message
+  );
   const globalSettings = useGlobalSettingsState();
   const userSettings = useUserSettingsState();
+  const user = useUserState();
+  const { pathname } = useLocation();
+  const section = pathname.split('/')[1] || 'home';
+  const tabs = getNavTabs(user);
+  const currentSection =
+    tabs.find((tab) => tab.name === section)?.title ??
+    utilityLabels[section] ??
+    '工作区';
+  const mobileTabs = tabs.filter((tab) =>
+    ['home', 'part', 'stock'].includes(tab.name)
+  );
 
-  const navbar_message = useMemo(() => {
-    return server.customize?.navbar_message;
-  }, [server.customize]);
+  useInvenTreeHotkeys([
+    ['/', t`Open search`, search.open],
+    ['mod+/', t`Open search`, search.open]
+  ]);
 
   const visibility = useDocumentVisibility();
-
-  // Fetch number of notifications for the current user
-  const notifications = useQuery({
+  const unread = useQuery({
     queryKey: ['notification-count', visibility],
-    enabled: isLoggedIn() && visibility === 'visible',
+    enabled: user.isLoggedIn() && visibility === 'visible',
     queryFn: async () => {
-      if (!isLoggedIn() || visibility != 'visible') {
-        return null;
-      }
-
-      return api
-        .get(apiUrl(ApiEndpoints.notifications_list), {
-          params: {
-            read: false,
-            limit: 1
-          }
-        })
-        .then((response: any) => {
-          setNotificationCount(response?.data?.count ?? 0);
-          return response.data ?? null;
-        });
+      const response = await api.get(apiUrl(ApiEndpoints.notifications_list), {
+        params: { read: false, limit: 1 }
+      });
+      return response.data?.count ?? 0;
     },
-    // Refetch every minute, *if* the tab is visible
-    refetchInterval: 60 * 1000,
+    refetchInterval: 60_000,
     refetchOnMount: true,
     refetchOnWindowFocus: false,
-    staleTime: 30 * 1000
+    staleTime: 30_000
   });
+  const unreadCount = unread.data ?? 0;
 
-  // Sync Navigation Drawer state with zustand
-  useEffect(() => {
-    if (navigationOpen === navDrawerOpened) return;
-    setNavigationOpen(navDrawerOpened);
-  }, [navDrawerOpened]);
-
-  useEffect(() => {
-    if (navigationOpen === navDrawerOpened) return;
-    if (navigationOpen) openNavDrawer();
-    else closeNavDrawer();
-  }, [navigationOpen]);
-
-  const [showSuperuserAlert, setShowSuperuserAlert] = useState<boolean>(true);
-
-  const showElevated = useMemo(() => {
-    if (
-      user?.is_superuser &&
-      globalSettings.isSet('INVENTREE_SHOW_SUPERUSER_BANNER', true)
-    ) {
-      return true;
-    }
-
-    if (
-      user?.is_staff &&
-      globalSettings.isSet('INVENTREE_SHOW_ADMIN_BANNER', true)
-    ) {
-      return true;
-    }
-
-    return false;
-  }, [user, showSuperuserAlert, globalSettings]);
-
-  const headerStyle: any = useMemo(() => {
-    const sticky: boolean = userSettings.isSet('STICKY_HEADER', true);
-
-    if (sticky) {
-      return {
-        position: 'sticky',
-        zIndex: 10,
-        top: 0
-      };
-    } else {
-      return {};
-    }
-  }, [userSettings]);
+  const elevatedBanner =
+    (user.isSuperuser() &&
+      globalSettings.isSet('INVENTREE_SHOW_SUPERUSER_BANNER', true)) ||
+    (user.isStaff() &&
+      globalSettings.isSet('INVENTREE_SHOW_ADMIN_BANNER', true));
 
   return (
-    <div className={classes.layoutHeader} style={headerStyle}>
-      <SearchDrawer opened={searchDrawerOpened} onClose={closeSearchDrawer} />
-      <NavigationDrawer opened={navDrawerOpened} close={closeNavDrawer} />
+    <div
+      className='jd-header'
+      data-sticky={userSettings.isSet('STICKY_HEADER', true)}
+    >
+      <SearchDrawer opened={searchOpened} onClose={search.close} />
+      <NavigationDrawer
+        opened={navigationOpen}
+        close={() => setNavigationOpen(false)}
+      />
       <NotificationDrawer
-        opened={notificationDrawerOpened}
+        opened={notificationsOpened}
         onClose={() => {
-          notifications.refetch();
-          closeNotificationDrawer();
+          unread.refetch();
+          notifications.close();
         }}
       />
-      <Container className={classes.layoutHeaderSection} size='100%'>
-        <Group justify='space-between'>
-          <Group id='tip-ftu-nav1'>
-            <NavHoverMenu openDrawer={openNavDrawer} />
-            <NavTabs />
-          </Group>
-          {navbar_message && (
-            <Text>
-              {/* biome-ignore lint/security/noDangerouslySetInnerHtml: <explanation> */}
-              <span dangerouslySetInnerHTML={{ __html: navbar_message }} />
-            </Text>
+      <header className='jd-topbar'>
+        <div className='jd-topbar-mobile-brand'>
+          <NavHoverMenu openDrawer={() => setNavigationOpen(true)} />
+        </div>
+        <div className='jd-topbar-location'>
+          <span>仓储管理</span>
+          <IconChevronRight size={13} aria-hidden='true' />
+          <strong>{currentSection}</strong>
+        </div>
+        <UnstyledButton
+          className='jd-search-trigger'
+          onClick={search.open}
+          aria-label='打开搜索'
+        >
+          <IconSearch size={19} aria-hidden='true' />
+          <span>搜索物料、库存、单据</span>
+          <kbd aria-hidden='true'>/</kbd>
+        </UnstyledButton>
+        <Group className='jd-header-actions' gap={4} wrap='nowrap'>
+          {userSettings.isSet('SHOW_SPOTLIGHT') && (
+            <Box visibleFrom='sm'>
+              <SpotlightButton hotkey />
+            </Box>
           )}
-          <Group>
-            <Tooltip position='bottom-end' label={t`Search`}>
+          {globalSettings.isSet('BARCODE_ENABLE') && <ScanButton hotkey />}
+          <Indicator
+            size={16}
+            label={unreadCount}
+            color='orange'
+            disabled={unreadCount <= 0}
+            inline
+          >
+            <Tooltip position='bottom-end' label={t`Notifications`}>
               <ActionIcon
-                onClick={openSearchDrawer}
+                onClick={notifications.open}
                 variant='transparent'
-                aria-label='open-search'
-                id='tip-ftu-search'
+                aria-label='打开消息通知'
               >
-                <IconSearch />
+                <IconBell />
               </ActionIcon>
             </Tooltip>
-            {userSettings.isSet('SHOW_SPOTLIGHT') && <SpotlightButton hotkey />}
-            {globalSettings.isSet('BARCODE_ENABLE') && (
-              <ScanButton hotkey id='tip-ftu-barcode' />
-            )}
-            <Indicator
-              radius='lg'
-              size='18'
-              label={notificationCount}
-              color='red'
-              disabled={notificationCount <= 0}
-              inline
-            >
-              <Tooltip position='bottom-end' label={t`Notifications`}>
-                <ActionIcon
-                  onClick={openNotificationDrawer}
-                  variant='transparent'
-                  aria-label='open-notifications'
-                  id='tip-ftu-notif'
-                >
-                  <IconBell />
-                </ActionIcon>
-              </Tooltip>
-            </Indicator>
-            <Alerts />
-            <MainMenu />
-          </Group>
+          </Indicator>
+          <Alerts />
+          <MainMenu />
         </Group>
-      </Container>
-      {showSuperuserAlert &&
-        showElevated &&
-        (user?.is_superuser || user?.is_staff) && (
-          <Paper p={0} m={5}>
-            <Alert
-              icon={<IconUserBolt />}
-              color={user.is_superuser ? 'red' : 'orange'}
-              title={user.is_superuser ? t`Superuser Mode` : t`Admin Mode`}
-              withCloseButton
-              onClose={() => setShowSuperuserAlert(false)}
-              p={5}
-            >
-              <Text p={0}>
-                {t`The current user has elevated privileges and should not be used for regular usage.`}{' '}
-                {errorCodeLink('INVE-W14')}
-              </Text>
-            </Alert>
-          </Paper>
-        )}
-    </div>
-  );
-}
-
-function NavTabs() {
-  const user = useUserState();
-  const navigate = useNavigate();
-  const match = useMatch(':tabName/*');
-  const tabValue = match?.params.tabName;
-  const navTabs = getNavTabs(user);
-  const userSettings = useUserSettingsState();
-  // Get the current URL
-  const location = useLocation();
-
-  const withIcons: boolean = useMemo(
-    () => userSettings.isSet('ICONS_IN_NAVBAR', false),
-    [userSettings]
-  );
-
-  const extraNavs = usePluginUIFeature<NavigationUIFeature>({
-    featureType: 'navigation',
-    context: {}
-  });
-
-  // Find dynamic navigation URLs that match the current location, with a preference towards more specific URLs.
-  const dynamicTabValue = extraNavs
-    .filter((nav) =>
-      matchPath(
-        {
-          path: `/${nav.options.options.url}`,
-          end: false
-        },
-        location.pathname
-      )
-    )
-    .sort(
-      (a, b) => b.options.options.url.length - a.options.options.url.length
-    )[0]?.options.key;
-
-  const tabs: ReactNode[] = useMemo(() => {
-    const _tabs: ReactNode[] = [];
-
-    const mainNavTabs = getNavTabs(user);
-
-    // static content
-    mainNavTabs.forEach((tab) => {
-      if (tab.visible === false) {
-        return;
-      }
-
-      _tabs.push(
-        <Tabs.Tab
-          value={tab.name}
-          key={tab.name}
-          leftSection={
-            withIcons &&
-            tab.icon && (
-              <ActionIcon variant='transparent'>{tab.icon}</ActionIcon>
-            )
-          }
-          onClick={(event: any) =>
-            navigateToLink(`/${tab.name}`, navigate, event)
-          }
+      </header>
+      {announcement && (
+        <Text className='jd-announcement' size='sm'>
+          {/* biome-ignore lint/security/noDangerouslySetInnerHtml: Existing server-provided announcement */}
+          <span dangerouslySetInnerHTML={{ __html: announcement }} />
+        </Text>
+      )}
+      {showElevated && elevatedBanner && (
+        <Alert
+          className='jd-privilege-alert'
+          icon={<IconUserBolt size={18} />}
+          color={user.isSuperuser() ? 'red' : 'orange'}
+          withCloseButton
+          closeButtonLabel='关闭权限提醒'
+          onClose={() => setShowElevated(false)}
         >
-          <UnstyledButton
-            component={'a'}
-            href={generateUrl(`/${getBaseUrl()}/${tab.name}`)}
+          {t`The current user has elevated privileges and should not be used for regular usage.`}{' '}
+          {errorCodeLink('INVE-W14')}
+        </Alert>
+      )}
+      <nav className='jd-mobile-nav' aria-label='手机快捷导航'>
+        {mobileTabs.map((tab) => (
+          <NavLink
+            key={tab.name}
+            to={tab.name === 'home' && pathname === '/' ? '/' : `/${tab.name}`}
+            end={tab.name === 'home'}
           >
-            {tab.title}
-          </UnstyledButton>
-        </Tabs.Tab>
-      );
-    });
-    // dynamic content
-    extraNavs.forEach((nav) => {
-      _tabs.push(
-        <Tabs.Tab
-          value={nav.options.key}
-          key={nav.options.key}
-          onClick={(event: any) =>
-            navigateToLink(nav.options.options.url, navigate, event)
-          }
-        >
-          {nav.options.title}
-        </Tabs.Tab>
-      );
-    });
-
-    return _tabs;
-  }, [extraNavs, navTabs, user, withIcons]);
-
-  return (
-    <Tabs
-      defaultValue='home'
-      classNames={{
-        root: classes.tabs,
-        list: classes.tabsList,
-        tab: classes.tab
-      }}
-      // Select either a static or dynamic tab to be highlighted.
-      value={dynamicTabValue ?? tabValue}
-      id='tip-ftu-nav3'
-    >
-      <Tabs.List>{tabs.map((tab) => tab)}</Tabs.List>
-    </Tabs>
+            {tab.icon}
+            <span>{tab.title}</span>
+          </NavLink>
+        ))}
+        <UnstyledButton onClick={() => setNavigationOpen(true)}>
+          <IconMenu2 />
+          <span>全部功能</span>
+        </UnstyledButton>
+      </nav>
+    </div>
   );
 }

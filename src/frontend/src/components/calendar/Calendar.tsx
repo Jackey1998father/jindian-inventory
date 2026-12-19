@@ -44,13 +44,7 @@ import {
   useRef,
   useState
 } from 'react';
-import { useShallow } from 'zustand/react/shallow';
-import {
-  defaultLocale,
-  getPriorityLocale
-} from '../../contexts/LanguageContext';
 import type { CalendarState } from '../../hooks/UseCalendar';
-import { useLocalState } from '../../states/LocalState';
 import { useGlobalSettingsState } from '../../states/SettingsStates';
 import { FilterSelectDrawer } from '../tables/FilterSelectDrawer';
 
@@ -94,22 +88,7 @@ export default function Calendar({
 
   const [filtersVisible, setFiltersVisible] = useState<boolean>(false);
 
-  const [locale] = useLocalState(useShallow((s) => [s.language]));
-
-  // Ensure underscore is replaced with dash
-  const calendarLocale = useMemo(() => {
-    let _locale: string | null = locale;
-
-    if (!_locale) {
-      _locale = getPriorityLocale();
-    }
-
-    _locale = _locale || defaultLocale;
-
-    _locale = _locale.replace('_', '-');
-
-    return _locale;
-  }, [locale]);
+  const calendarLocale = 'zh-cn';
 
   const selectMonth = useCallback(
     (date: DateValue) => {

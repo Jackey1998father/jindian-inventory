@@ -1,6 +1,5 @@
-import { Group, Paper, Space, Stack, Text } from '@mantine/core';
+import { Group, Paper, Space, Stack, Text, Title } from '@mantine/core';
 
-import { StylishText } from '@lib/components/StylishText';
 import { useInvenTreeHotkeys } from '@lib/functions/Events';
 import { shortenString } from '@lib/functions/String';
 import { t } from '@lingui/core/macro';
@@ -136,13 +135,13 @@ export function PageDetail({
   return (
     <>
       <PageTitle title={pageTitleString} />
-      <Stack gap='xs'>
+      <Paper className='jd-detail-header' component='section' withBorder>
         <PageDetailNavigationBar
           breadcrumbAction={breadcrumbAction}
           breadcrumbs={computedBreadcrumbs ?? []}
           detailNavigation={detailNavigation}
         />
-        <Paper p='xs' radius='xs' shadow='xs'>
+        <div className='jd-detail-content'>
           <Group
             justify='space-between'
             gap='xs'
@@ -167,8 +166,12 @@ export function PageDetail({
                     visibleFrom='sm'
                   />
                 )}
-                <Stack gap='xs'>
-                  {title && <StylishText size='lg'>{title}</StylishText>}
+                <Stack gap='xs' className='jd-detail-title'>
+                  {title && (
+                    <Title order={1} className='jd-record-title'>
+                      {title}
+                    </Title>
+                  )}
                   {subtitle && (
                     <Group gap='xs'>
                       {icon}
@@ -182,7 +185,7 @@ export function PageDetail({
                   {badges?.map((badge, idx) => (
                     <Fragment key={idx}>{badge}</Fragment>
                   ))}
-                  <Space w='md' />
+                  <Space w='xs' visibleFrom='sm' />
                 </Group>
               )}
             </Group>
@@ -194,8 +197,8 @@ export function PageDetail({
               </Group>
             )}
           </Group>
-        </Paper>
-      </Stack>
+        </div>
+      </Paper>
     </>
   );
 }

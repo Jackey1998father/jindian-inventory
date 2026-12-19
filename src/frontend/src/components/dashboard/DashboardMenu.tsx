@@ -15,12 +15,6 @@ import {
   IconLayoutGridAdd,
   IconLayoutGridRemove
 } from '@tabler/icons-react';
-import { useMemo } from 'react';
-
-import { StylishText } from '@lib/components/StylishText';
-import useInstanceName from '../../hooks/UseInstanceName';
-import { useUserState } from '../../states/UserState';
-
 /**
  * A menu for editing the dashboard layout
  */
@@ -41,21 +35,10 @@ export default function DashboardMenu({
   onClear: () => void;
   onAcceptLayout: () => void;
 }>) {
-  const user = useUserState();
-  const instanceName = useInstanceName();
-
-  const title = useMemo(() => {
-    const username = user.username();
-
-    return (
-      <StylishText size='lg'>{`${instanceName} - ${username}`}</StylishText>
-    );
-  }, [user, instanceName]);
-
   return (
-    <Paper p='sm' pr={0}>
+    <Paper className='jd-dashboard-toolbar'>
       <Group justify='space-between' wrap='nowrap'>
-        {title}
+        <h2>运营看板</h2>
 
         <Group justify='right' wrap='nowrap'>
           {(editing || removing) && (

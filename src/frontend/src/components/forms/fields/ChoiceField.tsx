@@ -4,6 +4,11 @@ import { useId } from '@mantine/hooks';
 import { memo, useCallback, useMemo, useRef } from 'react';
 import type { FieldValues, UseControllerReturn } from 'react-hook-form';
 
+const currencyNames = new Intl.DisplayNames('zh-CN', {
+  type: 'currency',
+  fallback: 'none'
+});
+
 /**
  * Render a 'select' field for selecting from a list of choices
  */
@@ -29,16 +34,26 @@ function ChoiceFieldComponent({
   // Build a set of choices for the field
   const choices: any[] = useMemo(() => {
     const choices = definition.choices ?? [];
+    const isCurrency = /(?:^|[._])currency$/i.test(fieldName);
 
     // TODO: Allow provision of custom render function also
 
     return choices.map((choice) => {
+      const value = choice.value.toString();
+      const currency =
+        isCurrency && /^[A-Z]{3}$/.test(value)
+          ? currencyNames.of(value)
+          : undefined;
       return {
-        value: choice.value.toString(),
-        label: choice.display_name ?? choice.value
+        value,
+        label: currency
+          ? `${currency}（${value}）`
+          : isCurrency && value === ''
+            ? '未指定币种'
+            : (choice.display_name ?? choice.value)
       };
     });
-  }, [definition.choices]);
+  }, [definition.choices, fieldName]);
 
   // Update form values when the selected value changes
   const onChange = useCallback(

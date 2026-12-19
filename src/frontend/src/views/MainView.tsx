@@ -6,10 +6,9 @@ import { useShallow } from 'zustand/react/shallow';
 import { setApiDefaults } from '../App';
 import { useLocalState } from '../states/LocalState';
 
-function checkMobile() {
+function useSmallViewport() {
   const { height, width } = useViewportSize();
-  if (width < 425 || height < 425) return true;
-  return false;
+  return width > 0 && (width < 425 || height < 425);
 }
 
 // Import both views eagerly (outside React.lazy/Suspense): a lazy component
@@ -43,11 +42,16 @@ export default function MainView() {
     mobileViewPromise.then((Component) => setMobileView(() => Component));
   }, []);
 
-  // Check if mobile
+  // 移动端兼容：默认在手机浏览器上直接渲染完整 Web UI（桌面布局），
+  // 不再强制跳转到 MobileAppView 提示页。
+  // 可选的服务器配置（frontend_settings.mobile_mode）：
+  // - 未设置 / 'default' / 'allow-ignore' / 'allow-always'：均直接进入主界面
+  // - 'block'：恢复官方默认行为（小屏显示"请使用官方App"拦截页）
+  const smallViewport = useSmallViewport();
   const isMobile =
     !allowMobile &&
-    window.INVENTREE_SETTINGS.mobile_mode !== 'allow-always' &&
-    checkMobile();
+    window.INVENTREE_SETTINGS.mobile_mode === 'block' &&
+    smallViewport;
 
   const View = isMobile ? MobileView : DesktopView;
 

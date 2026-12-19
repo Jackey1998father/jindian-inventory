@@ -1,27 +1,39 @@
-import { StylishText } from '@lib/components/StylishText';
 import { Trans } from '@lingui/react/macro';
 import {
   Button,
-  Center,
-  Container,
   Divider,
   Group,
   Loader,
   Paper,
-  Stack
+  Stack,
+  Title
 } from '@mantine/core';
 import { Outlet, useNavigate } from 'react-router-dom';
 import SplashScreen from '../../components/SplashScreen';
+import mascots from '../../components/items/jindian-mascots.png';
+import { InvenTreeLogo } from '../../components/items/InvenTreeLogo';
 import { doLogout } from '../../functions/auth';
 
 export default function LoginLayoutComponent() {
   return (
     <SplashScreen>
-      <Center mih='100vh' p='lg'>
-        <Container>
+      <main className='jd-auth'>
+        <aside className='jd-auth-aside' aria-label='锦点库存管理'>
+          <div className='jd-auth-brand'>
+            <span className='jd-brand-mark'>
+              <InvenTreeLogo />
+            </span>
+            <strong>锦点库存管理</strong>
+          </div>
+          <div className='jd-welcome-art' aria-hidden='true'>
+            <div className='jd-art-disk' />
+            <img src={mascots} alt='' />
+          </div>
+        </aside>
+        <Stack className='jd-auth-flow' gap='md'>
           <Outlet />
-        </Container>
-      </Center>
+        </Stack>
+      </main>
     </SplashScreen>
   );
 }
@@ -42,10 +54,11 @@ export function Wrapper({
   const navigate = useNavigate();
 
   return (
-    <Paper p='xl' withBorder miw={425} shadow='lg'>
+    <Paper className='jd-auth-card' withBorder>
       <Stack gap={smallPadding ? 0 : 'md'}>
-        <StylishText size='xl'>{titleText}</StylishText>
-        <Divider p='xs' />
+        <Title order={1} className='jd-auth-title'>
+          {titleText}
+        </Title>
         {loader && (
           <Group justify='center'>
             <Loader />

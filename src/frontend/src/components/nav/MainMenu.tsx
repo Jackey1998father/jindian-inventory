@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import {
   Group,
@@ -10,6 +11,7 @@ import {
 import { useWindowEvent } from '@mantine/hooks';
 import {
   IconChevronDown,
+  IconUserCircle,
   IconInfoCircle,
   IconLogout,
   IconMoonStars,
@@ -23,7 +25,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 import { aboutInvenTree } from '../../defaults/links';
 import { doLogout } from '../../functions/auth';
-import * as classes from '../../main.css';
 import { useUserState } from '../../states/UserState';
 import { vars } from '../../theme';
 
@@ -62,16 +63,27 @@ export function MainMenu() {
         id='tip-ftu-settings'
       >
         <Menu.Target>
-          <UnstyledButton className={classes.layoutHeaderUser}>
-            <Group gap={7}>
+          <UnstyledButton
+            className='jd-account'
+            aria-label={username() || t`User Settings`}
+          >
+            <Group gap={7} wrap='nowrap'>
+              <IconUserCircle size={22} />
               {username() ? (
-                <Text fw={500} size='sm' style={{ lineHeight: 1 }} mr={3}>
+                <Text fw={500} size='sm' visibleFrom='sm' truncate maw={140}>
                   {username()}
                 </Text>
               ) : (
-                <Skeleton height={20} width={40} radius={vars.radiusDefault} />
+                <Skeleton
+                  visibleFrom='sm'
+                  height={20}
+                  width={40}
+                  radius={vars.radiusDefault}
+                />
               )}
-              <IconChevronDown />
+              <Text span visibleFrom='sm'>
+                <IconChevronDown size={14} />
+              </Text>
             </Group>
           </UnstyledButton>
         </Menu.Target>

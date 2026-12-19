@@ -62,7 +62,7 @@ export default function BarcodeScanTable({
         title: t`Timestamp`,
         sortable: false,
         render: (record) => {
-          return record.timestamp?.toLocaleString();
+          return record.timestamp?.toLocaleString('zh-CN');
         }
       }
     ];

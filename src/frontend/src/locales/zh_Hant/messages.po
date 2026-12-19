@@ -14607,3 +14607,10 @@ msgstr "閲讀文檔"
 msgid "Ignore and continue to Desktop view"
 msgstr "忽略並繼續到桌面視圖"
 
+#: src/pages/Index/Home.tsx
+msgid "Inventory Workspace"
+msgstr "庫存工作台"
+
+#: src/components/nav/Header.tsx
+msgid "More"
+msgstr "更多"

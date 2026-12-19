@@ -16,7 +16,7 @@ export default function PageTitle({
   const pageTitle = useMemo(() => {
     const instanceName = globalSettings.getSetting(
       'INVENTREE_INSTANCE',
-      'InvenTree'
+      '锦点库存管理'
     );
     const useInstanceName = globalSettings.isSet(
       'INVENTREE_INSTANCE_TITLE',

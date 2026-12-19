@@ -15,8 +15,8 @@ export function KeepFormOpenSwitch({
       checked={keepOpen}
       radius='lg'
       size='sm'
-      label='Keep form open'
-      description='Keep form open after submitting'
+      label='保持表单打开'
+      description='提交后继续显示表单'
       onChange={(e) => setKeepOpen(e.currentTarget.checked)}
     />
   );

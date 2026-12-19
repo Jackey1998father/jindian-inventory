@@ -47,6 +47,7 @@ import { usePreviewDrawerState } from '../../states/PreviewDrawerState';
 import { useUserSettingsState } from '../../states/SettingsStates';
 import { ColumnFilterPopover } from './FilterSelectDrawer';
 import InvenTreeTableHeader from './InvenTreeTableHeader';
+import { tableFieldLabel } from './tableFieldLabel';
 import NestedRowCell from './NestedRowCell';
 
 const ACTIONS_COLUMN_ACCESSOR: string = '--actions--';
@@ -183,7 +184,9 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
         ?.map((filter) => {
           return {
             ...filter,
-            label: filter.label ?? fieldNames[filter.name] ?? `${filter.name}`
+            label:
+              filter.label ??
+              tableFieldLabel(filter.name, fieldNames[filter.name])
           };
         }) ?? []
     );
@@ -456,7 +459,8 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
         ...col,
         hidden: hidden,
         resizable: col.resizable ?? true,
-        title: col.title ?? fieldNames[col.accessor] ?? `${col.accessor}`,
+        title:
+          col.title ?? tableFieldLabel(col.accessor, fieldNames[col.accessor]),
         render: wrappedRender,
         filter: resolvedFilter,
         filtering: namedFilters.length > 0 ? namedFiltersActive : col.filtering,
@@ -1241,6 +1245,8 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
         page: Math.max(1, tableState.page),
         onPageChange: tableState.setPage,
         recordsPerPageOptions: PAGE_SIZES,
+        recordsPerPageLabel: '每页条数',
+        loadingText: '正在加载',
         onRecordsPerPageChange: updatePageSize
       };
 
@@ -1306,7 +1312,7 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
           </Boundary>
         )}
         <Boundary label={`InvenTreeTable-${cacheKey}`}>
-          <Box pos='relative'>
+          <Box className='jd-table-frame' pos='relative'>
             <DataTable
               className={
                 rotateTableHeaders ? 'rotate-table-headers' : undefined
@@ -1319,7 +1325,6 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
                 (stickyTableHeader ? autoHeight : undefined)
               }
               withTableBorder={!tableProps.noHeader}
-              withColumnBorders
               striped
               highlightOnHover
               loaderType={userTheme.loader}

@@ -49,11 +49,7 @@ export const QRCode = ({ data, ecl = 'Q', margin = 1 }: QRCodeProps) => {
 
   return (
     <Box>
-      {qrCode ? (
-        <Image src={qrCode} alt='QR Code' />
-      ) : (
-        <Skeleton height={500} />
-      )}
+      {qrCode ? <Image src={qrCode} alt='二维码' /> : <Skeleton height={500} />}
     </Box>
   );
 };

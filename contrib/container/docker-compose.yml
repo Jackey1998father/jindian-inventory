@@ -87,7 +87,9 @@ services:
     # Uses gunicorn as the web server
     inventree-server:
         # If you wish to specify a particular InvenTree version, do so here
-        image: inventree/inventree:${INVENTREE_TAG:-stable}
+        # Either set 'INVENTREE_IMAGE' to a custom built image,
+        # or set 'INVENTREE_TAG' to target an official image version
+        image: ${INVENTREE_IMAGE:-inventree/inventree:${INVENTREE_TAG:-stable}}
         container_name: inventree-server
         # Only change this port if you understand the stack.
         expose:
@@ -101,6 +103,9 @@ services:
             - .env
         environment:
           INVENTREE_SERVER: http://inventree-server:${INVENTREE_WEB_PORT}
+          # Frontend behavior overrides (JSON object) - see docs for all keys
+          # mobile_mode: 'default' | 'allow-ignore' | 'allow-always'
+          INVENTREE_FRONTEND_SETTINGS: '{"mobile_mode":"allow-always"}'
         volumes:
             # Data volume must map to /home/inventree/data
             - ${INVENTREE_EXT_VOLUME}:/home/inventree/data:z
@@ -119,7 +124,7 @@ services:
     # Background worker process handles long-running or periodic tasks
     inventree-worker:
         # If you wish to specify a particular InvenTree version, do so here
-        image: inventree/inventree:${INVENTREE_TAG:-stable}
+        image: ${INVENTREE_IMAGE:-inventree/inventree:${INVENTREE_TAG:-stable}}
         container_name: inventree-worker
         command: invoke worker
         depends_on:

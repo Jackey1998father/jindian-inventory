@@ -104,7 +104,7 @@ export default function useCalendar({
     throwOnError: (error: any) => {
       showApiErrorMessage({
         error: error,
-        title: 'Error fetching calendar data'
+        title: '日历数据加载失败'
       });
 
       return true;

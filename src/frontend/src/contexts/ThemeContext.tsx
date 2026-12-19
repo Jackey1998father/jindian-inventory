@@ -5,6 +5,8 @@ import {
   type MantineThemeOverride,
   createTheme
 } from '@mantine/core';
+import { DatesProvider } from '@mantine/dates';
+import 'dayjs/locale/zh-cn';
 import { ModalsProvider } from '@mantine/modals';
 import { Notifications } from '@mantine/notifications';
 import { ContextMenuProvider } from 'mantine-contextmenu';
@@ -30,6 +32,9 @@ export function ThemeContext({
   try {
     customUserTheme = createTheme({
       primaryColor: userTheme.primaryColor,
+      ...(userTheme.primaryColor === 'teal' && {
+        primaryShade: { light: 8, dark: 4 }
+      }),
       white: userTheme.whiteColor,
       black: userTheme.blackColor,
       defaultRadius: userTheme.radius,
@@ -65,7 +70,9 @@ export function ThemeContext({
             }}
           >
             <Notifications />
-            {children}
+            <DatesProvider settings={{ locale: 'zh-cn' }}>
+              {children}
+            </DatesProvider>
           </ModalsProvider>
         </LanguageContext>
       </ContextMenuProvider>

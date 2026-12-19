@@ -2,14 +2,39 @@
 
 from unittest.mock import patch
 
-from django.http import Http404, HttpRequest
+from django.conf import settings
+from django.http import Http404, HttpRequest, HttpResponse
+from django.test import RequestFactory, SimpleTestCase, override_settings
 from django.urls import reverse
+from django.utils.translation import override
 
 from error_report.models import Error
 
 from InvenTree.exceptions import log_error
 from InvenTree.helpers_mfa import get_codes
+from InvenTree.middleware import InvenTreeLocaleMiddleware
 from InvenTree.unit_test import InvenTreeTestCase
+
+
+@override_settings(LANGUAGES=[('en', 'English'), ('zh-hans', 'Simplified Chinese')])
+class LocaleMiddlewareTests(SimpleTestCase):
+    """Test the language returned to the Chinese workspace."""
+
+    def test_api_language_takes_precedence_over_stale_cookie(self):
+        """Form metadata should use Chinese even with an old English cookie."""
+        factory = RequestFactory()
+        middleware = InvenTreeLocaleMiddleware(lambda request: HttpResponse())
+
+        for path, language, expected in (
+            ('/api/company/', 'zh-hans', 'zh-hans'),
+            ('/api/company/', 'en', 'en'),
+            ('/web/', 'zh-hans', 'en'),
+        ):
+            with self.subTest(path=path, language=language), override('en'):
+                request = factory.options(path, headers={'Accept-Language': language})
+                request.COOKIES[settings.LANGUAGE_COOKIE_NAME] = 'en'
+                response = middleware(request)
+                self.assertEqual(response.headers['Content-Language'], expected)
 
 
 class MiddlewareTests(InvenTreeTestCase):

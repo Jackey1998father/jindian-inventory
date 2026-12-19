@@ -62,12 +62,12 @@ export default function DashboardWidgetDrawer({
   return (
     <Drawer
       position='right'
-      size='50%'
+      size='min(100%, 640px)'
       opened={opened}
       onClose={onClose}
       title={
         <Group justify='space-between' wrap='nowrap'>
-          <StylishText size='lg'>Add Dashboard Widgets</StylishText>
+          <StylishText size='lg'>{t`Add Dashboard Widgets`}</StylishText>
         </Group>
       }
     >

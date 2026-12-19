@@ -7,8 +7,10 @@ from urllib.parse import urlsplit
 from django.conf import settings
 from django.contrib.auth.middleware import PersistentRemoteUserMiddleware
 from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.middleware.locale import LocaleMiddleware
 from django.shortcuts import redirect, render
 from django.urls import resolve, reverse, reverse_lazy
+from django.utils import translation
 from django.utils.deprecation import MiddlewareMixin
 from django.utils.http import is_same_domain, url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy as _
@@ -107,6 +109,21 @@ apps_mfa_bypass = [
     'headless'  # Headless allauth app - has its own security model
 ]
 """App namespaces that bypass MFA enforcement - normal security model is still enforced."""
+
+
+class InvenTreeLocaleMiddleware(LocaleMiddleware):
+    """Respect the workspace's explicit Chinese locale for API responses."""
+
+    def process_request(self, request):
+        """Choose Chinese for API requests made by the Chinese workspace."""
+        if (
+            request.path_info.startswith('/api/')
+            and request.headers.get('Accept-Language', '').strip().lower() == 'zh-hans'
+        ):
+            translation.activate('zh-hans')
+            request.LANGUAGE_CODE = translation.get_language()
+        else:
+            super().process_request(request)
 
 
 def csrf_failure(request, reason=''):

@@ -9,6 +9,7 @@ import 'mantine-contextmenu/styles.css';
 import 'mantine-datatable/styles.css';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
+import './jindian.css';
 
 import * as LinguiCore from '@lingui/core';
 import * as LinguiReact from '@lingui/react';
@@ -36,7 +37,7 @@ declare global {
       api_host?: string;
       sentry_dsn?: string;
       environment?: string;
-      mobile_mode?: 'default' | 'allow-ignore' | 'allow-always';
+      mobile_mode?: 'default' | 'allow-ignore' | 'allow-always' | 'block';
     };
     react: typeof React;
     React: typeof React;
@@ -73,7 +74,7 @@ window.INVENTREE_SETTINGS = {
       ? {
           'server-localhost': {
             host: 'http://localhost:8000',
-            name: 'Localhost'
+            name: '本地服务'
           }
         }
       : {}),
@@ -81,13 +82,13 @@ window.INVENTREE_SETTINGS = {
       ? {
           'server-demo': {
             host: 'https://demo.inventree.org/',
-            name: 'InvenTree Demo'
+            name: '演示服务'
           }
         }
       : {}),
     'server-current': {
       host: `${window.location.origin}/`,
-      name: 'Current Server'
+      name: '当前服务'
     }
   },
   default_server: IS_DEV

@@ -388,7 +388,7 @@ function MachineDrawer({
                     <InfoItem name={t`Status`}>
                       <Flex direction='column'>
                         {machine?.status === -1 ? (
-                          <Text fz='xs'>No status</Text>
+                          <Text fz='xs'>暂无状态</Text>
                         ) : (
                           StatusRenderer({
                             status: `${machine?.status || -1}`,

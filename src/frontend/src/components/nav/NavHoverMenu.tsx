@@ -10,10 +10,16 @@ export function NavHoverMenu({
   return (
     <UnstyledButton
       onClick={() => openDrawer()}
-      aria-label='navigation-menu'
+      className='jd-brand'
+      aria-label='打开功能导航'
       id='tip-ftu-nav2'
     >
-      <InvenTreeLogo />
+      <span className='jd-brand-mark'>
+        <InvenTreeLogo />
+      </span>
+      <span className='jd-wordmark' aria-hidden='true'>
+        锦点
+      </span>
     </UnstyledButton>
   );
 }

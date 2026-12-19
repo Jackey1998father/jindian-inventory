@@ -108,8 +108,6 @@ export function PartCategoryTable({ parentId }: Readonly<{ parentId?: any }>) {
     initialData: {
       parent: parentId
     },
-    follow: true,
-    modelType: ModelType.partcategory,
     table: table,
     keepOpenOption: true
   });

@@ -503,7 +503,7 @@ export function SearchDrawer({
   return (
     <Drawer
       opened={opened}
-      size='xl'
+      size='min(100%, 640px)'
       onClose={closeDrawer}
       position='right'
       withCloseButton={false}

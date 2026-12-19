@@ -24,6 +24,11 @@ ENV PYTHONUNBUFFERED=1
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1
 ENV INVOKE_RUN_SHELL="/bin/bash"
 
+# ---- China mirrors to speed up builds ----
+# (remove/comment these when building outside mainland China)
+ENV PIP_INDEX_URL="https://pypi.tuna.tsinghua.edu.cn/simple"
+ENV COREPACK_NPM_REGISTRY="https://registry.npmmirror.com"
+
 ENV INVENTREE_DOCKER="true"
 
 # InvenTree paths
@@ -61,7 +66,8 @@ LABEL org.opencontainers.image.vendor="inventree" \
       org.opencontainers.image.version=${commit_tag}
 
 # Install basic system level packages
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN sed -i 's@deb.debian.org@mirrors.aliyun.com@g' /etc/apt/sources.list.d/debian.sources; \
+    apt-get update && apt-get install -y --no-install-recommends \
     git gettext libldap2 wget curl ssh \
     # Weasyprint requirements : https://doc.courtbouillon.org/weasyprint/stable/first_steps.html#alpine-3-12
     weasyprint libpango-1.0-0 libcairo2 poppler-utils \
@@ -105,7 +111,8 @@ COPY src ${INVENTREE_HOME}/src
 COPY tasks.py ${INVENTREE_HOME}/tasks.py
 
 # Install backend build dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN sed -i 's@deb.debian.org@mirrors.aliyun.com@g' /etc/apt/sources.list.d/debian.sources; \
+    apt-get update && apt-get install -y --no-install-recommends \
     pkg-config build-essential \
     libldap2-dev libsasl2-dev libssl-dev \
     libmariadb-dev \
@@ -119,11 +126,19 @@ RUN pip install --user --require-hashes -r base_requirements.txt --no-cache-dir 
     rm -rf /root/.cache/pip
 
 # Install frontend build dependencies
-# pinned to v0.40.5
-RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/1889911f0841e669de0be5bd02c737a3f1fd20fa/install.sh | bash && \
-    bash -c "export NVM_DIR="$HOME/.nvm" && source $HOME/.nvm/nvm.sh && \
-    nvm install $NODE_VERSION && corepack enable yarn && yarn config set network-timeout 600000 -g"
-RUN bash -c "source $HOME/.nvm/nvm.sh && cd '${INVENTREE_HOME}' && invoke int.frontend-compile --extract"
+# Node.js is downloaded directly from the npmmirror mirror
+# (nvm's install script is hosted on raw.githubusercontent.com which is
+# unreachable from many networks; a direct tarball download avoids it entirely)
+RUN mkdir -p /usr/local/lib/nodejs && \
+    curl -fsSL https://npmmirror.com/mirrors/node/index.json -o /tmp/node-index.json && \
+    NODE_VER=$(python -c "import json; data=json.load(open('/tmp/node-index.json')); print(next(v['version'] for v in data if v['version'].startswith('v${NODE_VERSION}.')))") && \
+    curl -fsSL "https://npmmirror.com/mirrors/node/${NODE_VER}/node-${NODE_VER}-linux-x64.tar.xz" -o /tmp/node.tar.xz && \
+    tar -xJf /tmp/node.tar.xz -C /usr/local/lib/nodejs && \
+    ln -sf /usr/local/lib/nodejs/node-${NODE_VER}-linux-x64/bin/* /usr/local/bin/ && \
+    corepack enable --install-directory /usr/local/bin yarn && \
+    yarn config set network-timeout 600000 -g && \
+    rm -rf /tmp/node.tar.xz /tmp/node-index.json
+RUN cd "${INVENTREE_HOME}" && invoke int.frontend-compile --extract
 
 # InvenTree production image:
 # - Copies required files from local directory

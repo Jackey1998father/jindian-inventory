@@ -3,6 +3,7 @@
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.urls import reverse
+from django.utils.translation import gettext
 
 import structlog
 from rest_framework import exceptions, permissions, serializers
@@ -396,6 +397,12 @@ class InvenTreeMetadata(SimpleMetadata):
 
                     for key, value in field_filters.items():
                         serializer_info[field_name]['instance_filters'][key] = value
+
+        # DRF derives some labels from serializer field names as plain strings.
+        for field_info in serializer_info.values():
+            for key in ('label', 'help_text'):
+                if isinstance(text := field_info.get(key), str):
+                    field_info[key] = gettext(text)
 
         return serializer_info
 

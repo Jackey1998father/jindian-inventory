@@ -10,7 +10,6 @@ import {
   Paper,
   Stack,
   Tabs,
-  Text,
   Title,
   Tooltip,
   UnstyledButton
@@ -37,7 +36,6 @@ import {
 } from 'react-router-dom';
 
 import { Boundary } from '@lib/components/Boundary';
-import { StylishText } from '@lib/components/StylishText';
 import type { ModelType, PluginPanelKey } from '@lib/enums/ModelType';
 import { identifierString } from '@lib/functions/Conversion';
 import {
@@ -53,14 +51,17 @@ import type {
   PanelType
 } from '@lib/types/Panel';
 import { t } from '@lingui/core/macro';
-import { useDocumentVisibility, useWindowEvent } from '@mantine/hooks';
+import {
+  useDocumentVisibility,
+  useMediaQuery,
+  useWindowEvent
+} from '@mantine/hooks';
 import { modals } from '@mantine/modals';
 import { useQuery } from '@tanstack/react-query';
 import { useShallow } from 'zustand/react/shallow';
 import { generateUrl } from '../../functions/urls';
 import { usePluginPanels } from '../../hooks/UsePluginPanels';
 import { useLocalState } from '../../states/LocalState';
-import { vars } from '../../theme';
 import * as classes from './PanelGroup.css';
 
 /**
@@ -158,7 +159,6 @@ function PanelTabComponent({
       <Tabs.Tab
         p='xs'
         key={`panel-label-${panel.name}`}
-        w={'100%'}
         value={panel.name}
         leftSection={
           <Indicator
@@ -219,6 +219,7 @@ function BasePanelGroup({
   const { panel } = useParams();
 
   const [expanded, setExpanded] = useState<boolean>(true);
+  const compact = useMediaQuery('(width < 48em)');
 
   // Hook to load plugins for this panel
   const _pluginId = useMemo(() => {
@@ -394,34 +395,27 @@ function BasePanelGroup({
 
   return (
     <Boundary label={`PanelGroup-${pageKey}`}>
-      <Paper p='sm' radius='xs' shadow='xs' aria-label={`${pageKey}`}>
+      <Paper className='jd-panel-group' withBorder aria-label={`${pageKey}`}>
         <Tabs
           value={currentPanel}
-          orientation='vertical'
+          orientation='horizontal'
           keepMounted={false}
           aria-label={`panel-group-${pageKey}`}
           classNames={{ tab: classes.selectedPanelTab }}
         >
-          <Tabs.List justify='left' aria-label={`panel-tabs-${pageKey}`}>
+          <Tabs.List
+            className='jd-panel-list'
+            justify='left'
+            aria-label={`panel-tabs-${pageKey}`}
+          >
             {groupedPanels.map((group) => (
-              <Box key={`group-${group.id}`} w={'100%'}>
-                <Text
-                  hidden={!group.label || !expanded}
-                  c={vars.colors.primaryColors[7]}
-                  key={`group-label-${group.id}`}
-                  style={{
-                    paddingLeft: '10px'
-                  }}
-                >
-                  {group.label}
-                </Text>
-                {group.label && <Divider c={vars.colors.primaryColors[7]} />}
+              <Box className='jd-panel-tabs' key={`group-${group.id}`}>
                 {group.panels?.map(
                   (panel) =>
                     !panel.hidden && (
                       <PanelTabComponent
                         key={`panel-tab-${group.id}-${panel.name}`}
-                        expanded={expanded}
+                        expanded={compact || expanded}
                         panel={panel}
                         onClick={(event: any) =>
                           handlePanelChange(panel.name, event)
@@ -431,8 +425,7 @@ function BasePanelGroup({
                 )}
               </Box>
             ))}
-            {collapsible && <Divider />}
-            {collapsible && (
+            {!compact && collapsible && (
               <Group wrap='nowrap' gap='xs'>
                 <Tooltip
                   position='right'
@@ -466,24 +459,21 @@ function BasePanelGroup({
                   aria-label={`nav-panel-${identifierString(
                     `${pageKey}-${panel.name}`
                   )}`}
-                  p='sm'
-                  style={{
-                    overflowX: 'scroll',
-                    width: '100%'
-                  }}
+                  className='jd-panel-content'
                 >
                   <Stack gap='md'>
                     {panel.showHeadline !== false && (
                       <>
                         <Group justify='space-between'>
-                          <StylishText size='xl'>{panel.label}</StylishText>
+                          <Title order={2} className='jd-panel-heading'>
+                            {panel.label}
+                          </Title>
                           {panel.controls && (
-                            <Group justify='right' wrap='nowrap'>
+                            <Group justify='right' gap='xs'>
                               {panel.controls}
                             </Group>
                           )}
                         </Group>
-                        <Divider />
                       </>
                     )}
                     <Boundary label={`PanelContent-${panel.name}`}>

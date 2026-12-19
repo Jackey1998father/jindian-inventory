@@ -168,7 +168,7 @@ export function NotificationDrawer({
   return (
     <Drawer
       opened={opened}
-      size='md'
+      size='min(100%, 440px)'
       position='right'
       onClose={onClose}
       withCloseButton={false}

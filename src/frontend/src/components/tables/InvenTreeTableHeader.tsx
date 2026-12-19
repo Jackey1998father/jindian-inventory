@@ -218,6 +218,7 @@ export default function InvenTreeTableHeader({
         />
       )}
       <Group
+        className='jd-table-toolbar'
         justify='apart'
         grow={!tableProps.tableActionsFullWidth}
         wrap='nowrap'

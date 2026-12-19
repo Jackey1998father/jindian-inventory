@@ -1,10 +1,9 @@
-import { ActionIcon, Anchor, Group, RollingNumber } from '@mantine/core';
+import { ActionIcon, Anchor, Group, RollingNumber, Text } from '@mantine/core';
 import { IconExclamationCircle } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { StylishText } from '@lib/components/StylishText';
 import { ModelInformationDict } from '@lib/enums/ModelInformation';
 import type { ModelType } from '@lib/enums/ModelType';
 import { apiUrl } from '@lib/functions/Api';
@@ -99,7 +98,12 @@ function QueryCountWidget({
   }, [query.isFetching, query.isError, query.data]);
 
   return (
-    <Anchor href='#' onClick={onFollowLink} underline='never'>
+    <Anchor
+      className='jd-dashboard-metric'
+      href='#'
+      onClick={onFollowLink}
+      underline='never'
+    >
       <Group
         gap='xs'
         wrap='nowrap'
@@ -109,7 +113,9 @@ function QueryCountWidget({
       >
         <Group gap='xs'>
           <InvenTreeIcon icon={icon ?? modelProperties.icon} />
-          <StylishText size='md'>{title}</StylishText>
+          <Text size='sm' fw={650}>
+            {title}
+          </Text>
         </Group>
         <Group gap='xs' wrap='nowrap' justify='space-apart'>
           <Group gap='xs' wrap='nowrap' justify='right'>

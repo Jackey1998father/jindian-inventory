@@ -1,15 +1,7 @@
 import { t } from '@lingui/core/macro';
-import {
-  Alert,
-  Card,
-  Center,
-  Divider,
-  Loader,
-  Space,
-  Text
-} from '@mantine/core';
+import { Alert, Center, Loader, Text } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { IconExclamationCircle, IconInfoCircle } from '@tabler/icons-react';
+import { IconExclamationCircle } from '@tabler/icons-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { type Layout, Responsive, WidthProvider } from 'react-grid-layout';
 
@@ -17,16 +9,20 @@ import { useInvenTreeHotkeys } from '@lib/functions/Events';
 import { useShallow } from 'zustand/react/shallow';
 import { useDashboardItems } from '../../hooks/UseDashboardItems';
 import { useLocalState } from '../../states/LocalState';
-import { useUserState } from '../../states/UserState';
 import DashboardMenu from './DashboardMenu';
 import DashboardWidget, { type DashboardWidgetProps } from './DashboardWidget';
 import DashboardWidgetDrawer from './DashboardWidgetDrawer';
 
 const ReactGridLayout = WidthProvider(Responsive);
+const gridColumns: Record<string, number> = {
+  lg: 12,
+  md: 10,
+  sm: 6,
+  xs: 1,
+  xxs: 1
+};
 
 export default function DashboardLayout() {
-  const user = useUserState();
-
   // Dashboard layout definition
   const [layouts, setLayouts] = useState({});
   // Dashboard widget selection
@@ -184,7 +180,17 @@ export default function DashboardLayout() {
           newLayouts[key],
           widgets,
           false
-        );
+        ).map((item) => {
+          const columns = gridColumns[key];
+          if (!columns) return item;
+          const width = Math.min(item.w, columns);
+          return {
+            ...item,
+            x: Math.min(item.x, columns - width),
+            w: width,
+            minW: Math.min(item.minW ?? 1, columns)
+          };
+        });
       });
 
       if (layouts && loaded && availableWidgets.loaded) {
@@ -229,48 +235,21 @@ export default function DashboardLayout() {
     setLayouts({});
   }, []);
 
-  const defaultLayouts: any = useMemo(() => {
-    const layouts: any[] = [
-      {
-        w: 6,
-        h: 4,
-        x: 0,
-        y: 0,
-        i: 'gstart',
-        minW: 5,
-        minH: 4,
-        moved: false,
-        static: false
-      }
-    ];
+  const defaultWidgets = ['low-stk', 'exp-stk', 'act-po']
+    .map((label) =>
+      availableWidgets.items.find((widget) => widget.label === label)
+    )
+    .filter((widget): widget is DashboardWidgetProps => widget !== undefined);
 
-    if (user.isSuperuser()) {
-      // Superuser can also view the "news" widget
-      layouts.push({
-        w: 6,
-        h: 4,
-        x: 6,
-        y: 0,
-        i: 'news',
-        minW: 5,
-        minH: 4,
-        moved: false,
-        static: false
-      });
-    }
-
-    return {
-      lg: layouts
-    };
-  }, [user]);
-  const loadWigs = ['news', 'gstart'];
-  const defaultWidgets = useMemo(() => {
-    return loadWigs
-      .map((lwid: string) =>
-        availableWidgets.items.find((wid) => wid.label === lwid)
-      )
-      .filter((widget): widget is DashboardWidgetProps => widget !== undefined);
-  }, [availableWidgets.items, defaultLayouts]);
+  const defaultLayouts = {
+    lg: defaultWidgets.map((widget, index) => ({
+      i: widget.label,
+      x: index * 4,
+      y: 0,
+      w: 4,
+      h: widget.minHeight ?? 2
+    }))
+  };
 
   return (
     <>
@@ -292,52 +271,35 @@ export default function DashboardLayout() {
         editing={editing}
         removing={removing}
       />
-      <Divider p='xs' />
       {availableWidgets.error && (
         <Alert color='red' title={t`Error`} icon={<IconExclamationCircle />}>
           {t`Failed to load dashboard widgets.`}
         </Alert>
       )}
       {layouts && loaded && availableWidgets.loaded ? (
-        <>
-          {widgetLabels.length == 0 ? (
-            <>
-              <Center>
-                <Card shadow='xs' padding='xl' style={{ width: '100%' }}>
-                  <Alert
-                    color='blue'
-                    title={t`No Widgets Selected`}
-                    icon={<IconInfoCircle />}
-                  >
-                    <Text>{t`Use the menu to add widgets to the dashboard`}</Text>
-                  </Alert>
-                </Card>
-              </Center>
-              {showSampleDashboard && (
-                <>
-                  <Space h='lg' />
-                  {WidgetGrid(
-                    defaultLayouts,
-                    () => {},
-                    editing,
-                    defaultWidgets,
-                    removing,
-                    () => {}
-                  )}
-                </>
-              )}
-            </>
-          ) : (
-            WidgetGrid(
-              layouts,
-              onLayoutChange,
-              editing,
-              widgets,
-              removing,
-              removeWidget
-            )
-          )}
-        </>
+        widgetLabels.length > 0 ? (
+          WidgetGrid(
+            layouts,
+            onLayoutChange,
+            editing,
+            widgets,
+            removing,
+            removeWidget
+          )
+        ) : showSampleDashboard && defaultWidgets.length > 0 ? (
+          WidgetGrid(
+            defaultLayouts,
+            () => {},
+            false,
+            defaultWidgets,
+            false,
+            () => {}
+          )
+        ) : (
+          <Text size='sm' c='dimmed' py='xs'>
+            {t`Use the menu to add widgets to the dashboard`}
+          </Text>
+        )
       ) : (
         <Center>
           <Loader size='xl' />
@@ -359,7 +321,7 @@ function WidgetGrid(
     <ReactGridLayout
       className='dashboard-layout'
       breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
-      cols={{ lg: 12, md: 10, sm: 6, xs: 4, xxs: 2 }}
+      cols={gridColumns}
       rowHeight={64}
       layouts={layouts}
       onLayoutChange={onLayoutChange}

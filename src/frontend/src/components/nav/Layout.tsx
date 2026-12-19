@@ -1,5 +1,4 @@
 import { t } from '@lingui/core/macro';
-import { Container, Flex, Space } from '@mantine/core';
 import {
   Spotlight,
   type SpotlightActionData,
@@ -7,7 +6,13 @@ import {
 } from '@mantine/spotlight';
 import { IconSearch } from '@tabler/icons-react';
 import { type JSX, useEffect, useMemo, useState } from 'react';
-import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Link,
+  Navigate,
+  Outlet,
+  useLocation,
+  useNavigate
+} from 'react-router-dom';
 
 import { Boundary } from '@lib/components/Boundary';
 import { identifierString } from '@lib/functions/Conversion';
@@ -15,13 +20,13 @@ import { ApiEndpoints, apiUrl } from '@lib/index';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../App';
 import { getActions } from '../../defaults/actions';
-import * as classes from '../../main.css';
 import {
   useGlobalSettingsState,
   useUserSettingsState
 } from '../../states/SettingsStates';
 import { useUserState } from '../../states/UserState';
 import GlobalImporterDrawer from '../importer/GlobalImporterDrawer';
+import { InvenTreeLogo } from '../items/InvenTreeLogo';
 import { ApiIcon } from '../items/ApiIcon';
 import { useInvenTreeContext } from '../plugins/PluginContext';
 import { callExternalPluginFunction } from '../plugins/PluginSource';
@@ -30,9 +35,8 @@ import {
   PluginUIFeatureType
 } from '../plugins/PluginUIFeature';
 import GlobalPreviewDrawer from '../previews/GlobalPreviewDrawer';
-import { FirstUseTour } from './FirstUseTour';
-import { Footer } from './Footer';
 import { Header } from './Header';
+import { WorkspaceNav } from './WorkspaceNav';
 
 export const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
   const location = useLocation();
@@ -124,17 +128,27 @@ export default function LayoutComponent() {
   return (
     <ProtectedRoute>
       <>
-        <FirstUseTour />
-        <Flex direction='column' mih='100vh'>
-          <Header />
-          <Container className={classes.layoutContent} size='100%'>
-            <Boundary label={'layout'}>
-              <Outlet />
-            </Boundary>
-            {/* </ErrorBoundary> */}
-          </Container>
-          <Space h='xl' />
-          <Footer />
+        <div className='jd-app'>
+          <aside className='jd-sidebar' aria-label='锦点库存管理'>
+            <Link className='jd-sidebar-brand' to='/'>
+              <span className='jd-brand-mark'>
+                <InvenTreeLogo />
+              </span>
+              <span>
+                <strong>锦点</strong>
+                <small>库存管理</small>
+              </span>
+            </Link>
+            <WorkspaceNav />
+          </aside>
+          <div className='jd-app-body'>
+            <Header />
+            <main id='workspace-main' className='jd-content'>
+              <Boundary label='layout'>
+                <Outlet />
+              </Boundary>
+            </main>
+          </div>
           {userSettings.isSet('SHOW_SPOTLIGHT') && (
             <Spotlight
               actions={actions}
@@ -149,7 +163,7 @@ export default function LayoutComponent() {
               nothingFound={t`Nothing found...`}
             />
           )}
-        </Flex>
+        </div>
         <GlobalImporterDrawer />
         <GlobalPreviewDrawer />
       </>

@@ -1,4 +1,4 @@
-import { Group, Paper } from '@mantine/core';
+import { Group } from '@mantine/core';
 
 import type { DetailNavigationState } from '../../hooks/UseDetailNavigation';
 import { type Breadcrumb, BreadcrumbList } from './BreadcrumbList';
@@ -25,7 +25,7 @@ export function PageDetailNavigationBar({
   }
 
   return (
-    <Paper p='7' radius='xs' shadow='xs' data-testid='breadcrumb-list'>
+    <div className='jd-detail-navigation' data-testid='breadcrumb-list'>
       <Group gap='xs' justify='space-between' align='center' wrap='nowrap'>
         <BreadcrumbList
           navCallback={breadcrumbAction}
@@ -35,6 +35,6 @@ export function PageDetailNavigationBar({
           <DetailNavigation navigation={detailNavigation} />
         )}
       </Group>
-    </Paper>
+    </div>
   );
 }

@@ -139,7 +139,7 @@ export default function PluginListTable() {
       },
       {
         accessor: 'meta.author',
-        title: 'Author',
+        title: '作者',
         sortable: false
       },
       LinkColumn({

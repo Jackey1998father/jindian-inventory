@@ -105,10 +105,10 @@ export const useLocalState = create<LocalStateProps>()(
         if (!noPatch) patchUser('language', newLanguage);
       },
       userTheme: {
-        primaryColor: 'indigo',
+        primaryColor: 'teal',
         whiteColor: '#fff',
         blackColor: '#000',
-        radius: 'xs',
+        radius: 'sm',
         loader: 'oval'
       },
       setTheme: (newValues, noPatch = false) => {

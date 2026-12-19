@@ -51,7 +51,6 @@ import {
   getGlobalPreviewState,
   openGlobalPreview
 } from '../../states/PreviewDrawerState';
-import { useServerApiState } from '../../states/ServerApiState';
 import { EditApiForm } from '../forms/ApiForm';
 import { Thumbnail } from '../images/Thumbnail';
 import { RenderInstance, RenderRemoteInstance } from '../render/Instance';
@@ -70,8 +69,7 @@ const InvenTreeTableInternal = lazy(() =>
 );
 
 export const useInvenTreeContext = () => {
-  const [locale, host] = useLocalState(useShallow((s) => [s.language, s.host]));
-  const [server] = useServerApiState(useShallow((s) => [s.server]));
+  const host = useLocalState((state) => state.host);
   const [setRenderer] = usePluginState(useShallow((s) => [s.setRenderer]));
   const navigate = useNavigate();
   const user = useUserState();
@@ -92,7 +90,7 @@ export const useInvenTreeContext = () => {
       user: user,
       host: host,
       i18n: i18n,
-      locale: locale || server.default_locale || defaultLocale,
+      locale: defaultLocale,
       api: api,
       queryClient: queryClient,
       navigate: navigate,
@@ -155,7 +153,6 @@ export const useInvenTreeContext = () => {
     user,
     host,
     api,
-    locale,
     queryClient,
     navigate,
     globalSettings,
